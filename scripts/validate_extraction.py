@@ -193,6 +193,15 @@ def validate_field(field, entry, sources, directory):
             if value <= 0:
                 raise ValueError(f"{name} must be positive")
             values.append(value)
+    elif status == "stock_mass_fraction" and field == "can":
+        keys.update(("mass", "fraction", "evidence"))
+        component = entry.get("mass")
+        object_keys(component, {"value", "unit"})
+        mass, _ = unit_value(component, MASS)
+        fraction = decimal_value(entry.get("fraction"))
+        if mass <= 0 or not 0 < fraction <= 1:
+            raise ValueError("stock mass must be positive and mass fraction must be in (0, 1]")
+        values = [mass, fraction]
     elif status == "sum" and field in {"hcooh", "water", "dmf"}:
         keys.add("components")
         components = entry.get("components")

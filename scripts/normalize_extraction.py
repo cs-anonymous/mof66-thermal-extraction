@@ -90,6 +90,9 @@ def convert(field, entry, room_c, dmf_density):
         mol_per_l = decimal_value(concentration["value"]) * CONCENTRATION[concentration["unit"]]
         mass = ml * mol_per_l * MOLAR_MASS["can"]
         return mass, f"mL of stock × mol/L × {MOLAR_MASS['can']} mg/mmol of CAN"
+    if status == "stock_mass_fraction":
+        mass = entry["mass"]
+        return decimal_value(mass["value"]) * MASS[mass["unit"]] * decimal_value(entry["fraction"]), "stock mass in mg × CAN mass fraction"
 
     value, unit = decimal_value(entry["value"]), entry["unit"]
     if field in {"reaction_temperature", "td"}:

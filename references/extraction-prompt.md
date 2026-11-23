@@ -46,6 +46,7 @@ The allowed status and extra keys are as follows.
 | --- | --- |
 | `reported` | `value`, `unit`, `evidence`. For Td and DC also include `method`. |
 | `stock_solution` | CAN only. `volume` and `concentration` each contain `value` and `unit`. Concentration units are `M`, `mM`, `mol/L` or `mmol/L`. Include `evidence`. |
+| `stock_mass_fraction` | CAN only. Use `mass` with `value` and `unit`, explicit `fraction` as a number (for example 0.296 for 0.296 g/g), and `evidence`. |
 | `sum` | HCOOH, water or DMF only. `components` contains at least two volume additions, each with `value`, `unit` and `evidence`. |
 | `room_temperature` | Reaction temperature only. Include `evidence`. |
 | `not_used` | CAN, H2BDC, HCOOH, water or DMF only. Include `evidence`. |
