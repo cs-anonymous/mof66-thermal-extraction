@@ -1,0 +1,4 @@
+interface:
+  display_name: "MOF66 Thermal Extraction"
+  short_description: "Extract and validate Ce-UiO-66 literature data"
+  default_prompt: "Use $mof66-thermal-extraction to extract Ce-UiO-66 sample records from the supplied papers."

@@ -1,0 +1,9 @@
+Track the named TG/TGA mass or cumulative mass-loss curve against its own
+temperature and mass axes. Check tick spacing, any scale factor, the panel,
+and the legend association. Keep the full visible curve and add more points
+in the baseline immediately before the last framework-loss step, the leading
+flank of that drop, and the following region. Keep the original axis units.
+Explain the panel, legend label, line color or style, axis units, and any
+ambiguous or overlapping section in reason. Return the point series in answer.
+Leave answer null when the target curve or its axis cannot be determined.
+The series should contain coordinates only. Td and DC are calculated separately.
