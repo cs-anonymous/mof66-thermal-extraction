@@ -1,4 +1,4 @@
 interface:
-  display_name: "MOF66 Thermal Extraction"
-  short_description: "Extract and validate Ce-UiO-66 literature data"
-  default_prompt: "Use $mof66-thermal-extraction to extract Ce-UiO-66 sample records from the supplied papers."
+  display_name: "MOF Thermal Extraction"
+  short_description: "Extract and validate MOF Td and CAN dosage"
+  default_prompt: "Use $mof66-thermal-extraction to find MOF samples with verified Td and CAN dosage in the supplied papers."

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert validated Ce-UiO-66 extractions to CSV and an evidence audit JSON."""
+"""Convert validated MOF extractions to CSV and an evidence audit JSON."""
 
 import argparse
 import csv

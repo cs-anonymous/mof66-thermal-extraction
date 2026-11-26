@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate Ce-UiO-66 extraction JSON and locate its cited text."""
+"""Validate MOF extraction JSON and locate its cited text."""
 
 import argparse
 import json
