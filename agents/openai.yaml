@@ -1,4 +1,4 @@
 interface:
   display_name: "MOF Thermal Extraction"
-  short_description: "Extract and validate MOF Td and CAN dosage"
-  default_prompt: "Use $mof66-thermal-extraction to find MOF samples with verified Td and CAN dosage in the supplied papers."
+  short_description: "Extract MOF Td/DC and synthesis data"
+  default_prompt: "Use $mof66-thermal-extraction with mode 1 for auditable Td/DC, mode 2 for workbook CSV, or mode 3 for full synthesis JSON."

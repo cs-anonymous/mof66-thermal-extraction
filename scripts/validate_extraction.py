@@ -169,7 +169,7 @@ def validate_field(field, entry, sources, directory):
     keys = {"status"}
     optional = {"note"}
     values = []
-    if status == "reported":
+    if status == "reported" or (status == "calculated" and field == "dc"):
         keys.update(("value", "unit", "evidence"))
         value, unit = unit_value(entry, UNITS[field])
         if field in THERMAL:
@@ -242,6 +242,8 @@ def validate_field(field, entry, sources, directory):
     has_pdf = any(sources[item["source"]]["kind"] == "pdf" for item in entry["evidence"])
     if status == "curve_onset" and not has_pdf:
         raise ValueError("curve onset needs a PDF panel and curve citation")
+    if status == "calculated" and not has_pdf:
+        raise ValueError("curve-derived DC needs a PDF panel and curve citation")
     if not has_pdf:
         numbers = {Decimal(match.replace(",", "")) for quote in quotes for match in NUMBER.findall(quote)}
         if any(value not in numbers for value in values):
@@ -265,7 +267,7 @@ def unique_object(pairs):
 
 def load_extractions(paths):
     papers, errors, warnings = [], [], []
-    dois = set()
+    paper_ids = set()
     for path in paths:
         try:
             data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_object)
@@ -274,30 +276,38 @@ def load_extractions(paths):
             continue
         for paper in data if isinstance(data, list) else [data]:
             try:
-                object_keys(paper, {"doi", "sources", "samples"}, {"note"})
-                doi = required_text(paper["doi"])
-                if paper["doi"] != doi or doi != doi.lower() or not DOI.fullmatch(doi):
-                    raise ValueError(f"invalid canonical DOI {doi!r}")
-                if doi in dois:
-                    raise ValueError(f"duplicate paper DOI {doi}")
+                object_keys(paper, {"doi", "sources", "samples"}, {"note", "paper_id"})
+                doi = paper["doi"]
+                if doi is None:
+                    paper_id = required_text(paper.get("paper_id"))
+                    if DOI.fullmatch(paper_id) or paper_id != paper["paper_id"]:
+                        raise ValueError(f"invalid local paper ID {paper_id!r}")
+                else:
+                    paper_id = required_text(doi)
+                    if doi != paper_id or doi != doi.lower() or not DOI.fullmatch(doi):
+                        raise ValueError(f"invalid canonical DOI {doi!r}")
+                    if "paper_id" in paper:
+                        required_text(paper["paper_id"])
+                if paper_id.casefold() in paper_ids:
+                    raise ValueError(f"duplicate paper identifier {paper_id}")
                 sources = validate_sources(paper["sources"], path.resolve().parent)
                 if not isinstance(paper["samples"], list):
                     raise ValueError("samples must be a list")
                 if "note" in paper:
                     required_text(paper["note"])
-                dois.add(doi)
+                paper_ids.add(paper_id.casefold())
             except (ValueError, OSError) as error:
                 errors.append(f"{path}: {error}")
                 continue
             names = set()
             for sample in paper["samples"]:
-                label = doi
+                label = paper_id
                 try:
                     object_keys(sample, {"sample_name", "scope", "sample_evidence", "fields"}, {"note"})
-                    label = f"{doi} / {required_text(sample['sample_name'])}"
-                    key = sample_key(doi, sample["sample_name"])
+                    label = f"{paper_id} / {required_text(sample['sample_name'])}"
+                    key = sample_key(paper_id, sample["sample_name"])
                     if key in names:
-                        raise ValueError("duplicate sample name for this DOI")
+                        raise ValueError("duplicate sample name in this paper")
                     names.add(key)
                     scope = required_text(sample["scope"])
                     if scope not in {"in_scope", "uncertain"}:

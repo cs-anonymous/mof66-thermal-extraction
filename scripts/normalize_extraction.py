@@ -46,16 +46,21 @@ def read_sample_map(path):
     ids = set()
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
-        if not reader.fieldnames or set(reader.fieldnames) != {"doi", "sample_name", "sample_id"}:
-            raise ValueError("sample map requires the columns doi, sample_name, sample_id")
+        headers = set(reader.fieldnames or [])
+        if headers == {"doi", "sample_name", "sample_id"}:
+            paper_column = "doi"
+        elif headers == {"paper_id", "sample_name", "sample_id"}:
+            paper_column = "paper_id"
+        else:
+            raise ValueError("sample map requires doi or paper_id, sample_name, and sample_id")
         for row in reader:
             if None in row:
                 raise ValueError(f"sample map line {reader.line_num} has extra cells")
-            doi = required_text(row["doi"]).lower()
+            paper_id = required_text(row[paper_column])
             name = required_text(row["sample_name"])
             sample_id = required_text(row["sample_id"])
-            key = sample_key(doi, name)
-            if not DOI.fullmatch(doi) or key in result or sample_id in ids:
+            key = sample_key(paper_id, name)
+            if (paper_column == "doi" and not DOI.fullmatch(paper_id.lower())) or key in result or sample_id in ids:
                 raise ValueError(f"sample map line {reader.line_num} has an invalid or duplicate identifier")
             result[key] = sample_id
             ids.add(sample_id)
@@ -104,6 +109,8 @@ def convert(field, entry, room_c, dmf_density):
     if field == "reaction_time":
         return value * TIME[unit] / 60, f"{unit} to min"
     if field == "dc":
+        if status == "calculated":
+            return (value * 100 if unit == "fraction" else value), entry["method"]
         return (value * 100, "fraction to percent") if unit == "fraction" else (value, "reported in percent")
     if unit in VOLUME:
         return value * VOLUME[unit], f"{unit} to mL"
@@ -124,6 +131,7 @@ def normalize(papers, sample_map, room_c, dmf_density):
     used_ids = set()
     for paper in papers:
         doi, sources = paper["doi"], paper["sources"]
+        paper_id = doi or paper["paper_id"]
         audited_samples = []
         for sample in paper["samples"]:
             name = sample["sample_name"]
@@ -132,11 +140,16 @@ def normalize(papers, sample_map, room_c, dmf_density):
                             else "sample identification awaits PDF review")
                 audited_samples.append({**sample, "exported": False, "export_reason": decision})
                 continue
-            sample_id = sample_map.get(sample_key(doi, name), f"{doi}#{name.strip()}")
+            sample_id = sample_map.get(sample_key(paper_id, name), f"{paper_id}#{name.strip()}")
             if sample_id in used_ids:
                 raise ValueError(f"duplicate output sample_id {sample_id!r}")
             used_ids.add(sample_id)
-            row = {"sample_id": sample_id, "doi": doi, "provenance_status": "doi_available", "source_group": doi}
+            row = {
+                "sample_id": sample_id,
+                "doi": doi,
+                "provenance_status": "doi_available" if doi else "source_unverified",
+                "source_group": doi or f"local:{paper_id.casefold()}",
+            }
             normalized = {}
             for field, column in COLUMNS.items():
                 entry = sample["fields"][field]
@@ -152,7 +165,7 @@ def normalize(papers, sample_map, room_c, dmf_density):
                 else:
                     value, rule = convert(field, entry, room_c, dmf_density)
                 if rule == "DMF density required for reporting mL":
-                    issues.append(f"{doi} / {name}: {rule}")
+                    issues.append(f"{paper_id} / {name}: {rule}")
                 row[column] = None if value is None else format_decimal(value)
                 normalized[column] = {"value": row[column], "rule": rule}
                 if fit is not None:

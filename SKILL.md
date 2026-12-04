@@ -1,24 +1,24 @@
 ---
 name: mof66-thermal-extraction
-description: Extract MOF thermal decomposition temperature (Td) and ceric ammonium nitrate (CAN) dosage for the same sample from full text, PDFs, and supplements. Use for any MOF family, including TGA curve review and optional synthesis or defect-content fields.
+description: Extract MOF literature data in three selectable modes for UiO-66, Ce-BDC, or a specified material scope. Screen Td evidence and extract auditable TGA-derived Td and DC, export original thermal-workbook recipe fields including CAN and H2BDC to CSV, or extract full synthesis recipes and quantities to JSON.
 ---
 
 # MOF Thermal Literature Extraction
 
-Review any experimentally studied MOF. Metal, linker, topology, and modification describe the sample. A usable sample has both a project-compatible numeric Td and a quantifiable positive CAN dose from its own synthesis. CAN use does not establish the metal composition or topology of the product.
+## Select an extraction mode
 
-1. Identify the paper DOI from its first page or authoritative metadata. Deduplicate by DOI and inventory the full text and supplements. When DOI is unresolved, retain the material, Td and CAN evidence under the source filename for traceability and flag it for reconciliation with the DOI-based export.
-2. Use complete TXT or structure-preserving Markdown for the initial read when available. For PDF-only papers, create a page-aware text copy and read the document in order. Open the PDF or supplement at the relevant pages when table rows are flattened, text is ambiguous, or plots and sample legends carry the values. Check that PDF and text belong to the same DOI.
-3. Use [the extraction prompt and JSON contract](references/extraction-prompt.md). First establish a numeric project-compatible Td for the sample, using TGA when needed. If Td remains unresolved, record the source and blocker in the audit and defer CAN follow-up. Once Td is verified, verify that CAN dose is positive and quantifiable for the same sample. After confirming both, fill optional inputs in this order: reaction time, water volume, reaction temperature, DMF volume, H2BDC mass and formic acid volume. Include DC when the paper supports a compatible defect-content definition.
-4. For a corpus, assign independent DOI groups to workers when parallel execution is available. Keep legacy values out of extraction prompts during audits and exclude the test DOI from real examples. For Td shown in a plot, follow [TGA curve extraction and onset fitting](references/tga-workflow.md). Run the validator and independently review sample identity, evidence, and fit windows. A reviewer must establish that the evidence supports the value for the named sample.
-5. Convert validated records. Keep numeric Td without CAN and unresolved curves in the audit. For the final compatible CSV, keep rows with populated `td_c` and `can_amount_mg > 0`. Retain the companion JSON with source citations, raw values, and conversion decisions. Supply a verified `doi,sample_name,sample_id` CSV when carrying forward existing IDs. Report source gaps, exclusions, assumptions, and unresolved Td/DC definitions.
+Accept the number or name in the request, such as “方式 3”, “mode 2”, or `full-synthesis-json`. Run every explicitly requested mode. When omitted, infer the mode from the requested deliverable and use mode 1 for an otherwise unspecified MOF thermal extraction.
 
-```bash
-python3 <skill-dir>/scripts/validate_extraction.py extracted/*.json
-python3 <skill-dir>/scripts/normalize_extraction.py extracted/*.json \
-  --csv extracted.csv --audit extracted-audit.json
-```
+| Mode | Work and deliverables |
+| --- | --- |
+| **1 `td-dc`** | Screen papers for Td leads, then identify, review, and fit target TGA curves. Deliver `paper_status.csv`, `sample_audit.jsonl`, and `td_dc_pairs.csv` with evidence and reasons for unresolved results. Follow the [TGA workflow](references/tga-workflow.md). |
+| **2 `workbook-csv`** | Extract CAN, H2BDC, formic acid, water, DMF, reaction temperature, and reaction time in the original workbook's CSV columns and units. Deliver `workbook_parameters.csv` with a normalization and evidence audit. Follow the [workbook workflow](references/workbook-parameters.md). |
+| **3 `full-synthesis-json`** | Extract the full reported synthesis, including the workbook parameters, other ingredients, quantities, reaction and post-treatment stages, and sample provenance. Deliver `full_synthesis.json` using the [full synthesis contract](references/full-synthesis.md). |
 
-The MOF66 export maps explicit room temperature to 30 °C and records the assumption. Use `--room-temperature-c` to change it or `--keep-room-temperature` to leave the numeric field blank. For DMF measured by mass or moles, pass `--dmf-density-g-ml` only after choosing and documenting a density and its conditions. Reported mass takes priority over an inconsistent molar amount. A stock solution's volume stays separate from a separately reported volume of water.
+## Match sources, samples, and recipes
 
-Record the publication's thermal measurement definition where available. For this dataset, the project Td is the tangent-intersection onset of the final framework-collapse mass-loss step. Keep other thermal definitions identifiable in the audit. DC needs its own definition or formula.
+Use the requested paper set and material scope, with UiO-66 and Ce-BDC as the default material scope. Inventory main text, supporting information, and available archives. Use canonical DOI or a stable source ID when DOI is unresolved. Preserve authors' sample labels. When starting with a TGA list, match DOI or source ID, sample label, and where needed the figure/legend or archived `record_id` to the exact recipe and measured state. A base recipe can yield several differently treated samples. A measured sample can have several TGA runs. Preserve those relationships and use the same verified sample IDs when combining modes.
+
+Modes 2 and 3 can start from papers or from an existing list of samples. Include supported recipes regardless of the metal source. For an explicitly requested Td–CAN paired deliverable, require a verified numeric Td and a positive quantifiable CAN dose for the same preparation.
+
+Example invocation: `$mof66-thermal-extraction 用方式 2 和 3，抽取归档 TGA 样品的合成参数。`
